@@ -1,0 +1,16 @@
+\begin{abstract}
+    Sparse-view Computed Tomography (CT) reconstruction is critical for minimizing radiation risks in clinical environments but remains highly challenging due to its severely ill-posed nature. 
+    Recently, cold diffusion models, exemplified by the CvG-Diff framework , have demonstrated remarkable potential in restoring high-quality images from sparse-view projections by integrating degradation operators directly into the generative process. 
+    However, two major bottlenecks limit their efficacy: first, the uniform feature mapping within standard UNet backbones neglects explicit structural frequency decoupling, leading to sub-optimal restoration of crisp edges under high sparsity. 
+    Second, the "hard reset" mechanism used during iterative sampling to escape local error accumulation forces an abrupt jump back to the initial, highly degraded observation domain, introducing severe numerical discontinuities, boundary jitter, and ringing artifacts. 
+    To address these limitations, we propose an enhanced frequency-aware cold diffusion framework for sparse-view CT reconstruction. Our approach introduces two core innovations:
+    \begin{enumerate}
+        \item A Dual-Head Frequency-Decoupled Network Architecture: This structurally isolates low-frequency global patterns from high-frequency structural details , optimizing them via multi-scale structural edge constraints and a progressive detail warmup strategy.  
+        \item An SSIM-Driven Soft Transition Reset Mechanism: This operates during sampling to mathematically project both the initial observation and the current iterative state into an identical target degradation domain. It then applies a continuous, adaptive blending operation governed by structural similarity tracking.  
+    \end{enumerate}
+    Extensive evaluations across 72-view, 36-view, and 18-view configurations demonstrate that our method consistently outperforms the baseline across all structural metrics, achieving state-of-the-art performance in suppressing artifacts and preserving anatomical details under extreme view-sparsity.
+\end{abstract}
+
+\begin{IEEEkeywords}
+% keyword one, keyword two, keyword three
+\end{IEEEkeywords}
