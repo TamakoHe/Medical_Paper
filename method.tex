@@ -1,16 +1,90 @@
 \section{Method}
 \label{sec:method}
 
-% Describe the proposed method, system, or theoretical framework.
-
-\subsection{Problem Formulation}
+\subsection{Problem Formulation and Preliminaries}
 \label{subsec:problem-formulation}
 
-% Define the input, output, assumptions, and notation.
+The reconstruction of Sparse-View Computed Tomography (SVCT) is fundamentally a severely ill-posed inverse problem. Let $x_0 \in \mathbb{R}^{H \times W}$ denote the full-view, high-quality target CT image. The forward physical measurement process can be mathematically formulated as:
+\begin{equation}
+    x_T = D(x_0, T) = \mathcal{A}^{\dagger} \Big( P(T) \cdot \mathcal{A}(x_0) \Big)
+\end{equation}
+where $\mathcal{A}$ represents the standard Radon transform, $P(T)$ is the angular subsampling operator at the maximum degradation level $T$, and $\mathcal{A}^{\dagger}$ denotes the analytical Filtered Back-Projection (FBP) operator. Within the cold diffusion paradigm, image restoration is framed as an inverse iterative trajectory traversing a sequence of deterministic degradation manifolds. The primary task of the restoration network $R_\theta(x_t, t)$ is to estimate the undegraded clean target image $\hat{x}_0^t$ given the current degradation state $x_t$ at time step $t$.
 
-\subsection{Proposed Approach}
-\label{subsec:proposed-approach}
+In the baseline Semantic-Prioritized Dual-Phase Sampling (SPDPS) pipeline, error correction is handled by alternating between sequential propagation and a reset pathway. Specifically, when the reverse trajectory encounters significant error accumulation at step $t$, the framework triggers a ``Hard Reset'' mechanism that abruptly forces a back-step to a cleaner anchor state at time step $t_{\text{start}}-1$. The residual injection for this hard reset is given by:
+\begin{equation}
+    x_{\text{deg}} = x_{\text{deg\_in}} - D(\hat{x}_0^t, t_{\text{start}}) + D(\hat{x}_0^t, t_{\text{start}}-1)
+\end{equation}
+where $x_{\text{deg\_in}}$ represents the initial, most sparse observed degradation input. Because this mechanism compels an instantaneous discrete jump between a partially recovered state and the highly degraded raw observation space, it introduces a severe mathematical discontinuity along the generative trajectory. This phenomenon, which we term ``numerical shock,'' serves as a root cause of high-frequency visual instability and ringing artifacts around structural boundaries.
 
-% Present the main idea and implementation details.
+\subsection{Dual-Head Frequency-Decoupled Restoration Network}
+\label{subsec:frequency-network}
 
-% Add equations, algorithms, or diagrams as required.
+To circumvent the bottleneck of spectral bias and feature confounding inherent in conventional single-stream mapping, we re-engineer the restoration operator $R_\theta$ by proposing a Dual-Head Frequency-Decoupled Architecture. As illustrated in the structural pipeline, the backbone maintains an encoder-decoder topology (UNet) with multi-scale skip connections, consisting of Down Blocks, a Middle Block, and Up Blocks to extract high-dimensional semantic context.
+
+The core innovation lies at the terminal layer of the decoder, where an explicit, controllable frequency branch is introduced. Upon activating the frequency branch via \texttt{--use\_freq\_branch}, the network discards the traditional single-channel output layer. Instead, the deep latent feature flow $h$ after the non-linearity layer is bifurcated into two parallel, functionally specialized convolutional heads:
+\begin{enumerate}
+    \item \textbf{Low-Frequency Base Head:} This branch is dedicated to capturing global topological layouts and macro-scale density profiles. To reduce high-frequency interference, the feature flow $h$ is passed through an adaptive average pooling operator (\texttt{avg\_pool2d}) for spatial downsampling and subsequently restored to its original anatomical dimensions using bilinear interpolation (\texttt{interpolate}), yielding the low-frequency feature map $h_{\text{low}}$. The global base image is then predicted via a specialized base convolutional layer:
+    \begin{equation}
+        out_{\text{base}} = \text{Conv}_{\text{base}}(h_{\text{low}})
+    \end{equation}
+    \item \textbf{High-Frequency Detail Head:} In parallel, the deep original feature map $h$ is directly fed into the detail convolutional layer. Operating at full spatial resolution, this branch explicitly targets microscopic structural remnants, fine edges, and complex morphological geometries:
+    \begin{equation}
+        out_{\text{detail}} = \text{Conv}_{\text{detail}}(h)
+    \end{equation}
+\end{enumerate}
+The final restored image estimate $\hat{x}_0$ is achieved through a lossless linear combination of the two frequency components:
+\begin{equation}
+    \hat{x}_0 = out = out_{\text{base}} + out_{\text{detail}}
+\end{equation}
+By architecturally isolating separate pathways for different frequency bands, the network effectively decouples global structure alignment from micro-edge synthesis, mitigating the over-smoothing artifacts typical in ultra-sparse reconstruction configurations.
+
+\subsection{Frequency-Aware Optimization and Detail Warmup}
+\label{subsec:frequency-optimization}
+
+To ensure meaningful physical decoupling between the two specialized network heads, we introduce a frequency-aware joint supervision mechanism during the training phase. Given a ground-truth full-view image $gt_{\mu}$, we first decompose it into a clean low-frequency base $gt_{\text{low}}$ and a high-frequency detail residual $gt_{\text{high}}$ using a low-pass pooling operator that matches the forward degradation path:
+\begin{equation}
+    (gt_{\text{low}}, gt_{\text{high}}) = \text{Split}_{\text{low\_high}}(gt_{\mu}, \text{lowpool})
+\end{equation}
+Consequently, the composite training objective $\mathcal{L}_{\text{compose}}$ is driven by three distinct terms, executing constraints across the entire spectrum, the low-frequency domain, and the high-frequency structural domain simultaneously:
+\begin{equation}
+    \mathcal{L}_{\text{compose}} = \mathcal{L}_{\text{full}} + \beta \mathcal{L}_{\text{base}} + \gamma \mathcal{L}_{\text{detail}}
+\end{equation}
+The mathematical formulations of these constituent losses are defined as follows:
+\begin{itemize}
+    \item \textbf{Full-Spectrum Term:} $\mathcal{L}_{\text{full}} = \mathcal{D}_{\text{criterion}}(recon_{\mu}, gt_{\mu})$, which encourages the reconstructed image to align with the original anatomical ground truth.
+    \item \textbf{Low-Frequency Base Term:} $\mathcal{L}_{\text{base}} = \mathcal{D}_{\text{criterion}}(out_{\text{base}}, gt_{\text{low}})$, which enforces macro-scale density alignment and global topological consistency.
+    \item \textbf{High-Frequency Detail Edge Term:} $\mathcal{L}_{\text{detail}} = \mathcal{L}_1(out_{\text{detail}}, gt_{\text{high}}) + \omega_{\text{edge}} \cdot \mathcal{L}_{\text{edge}}(out_{\text{detail}}, gt_{\text{high}})$, where $\mathcal{L}_{\text{edge}}$ utilizes multi-scale Sobel or Laplacian operators to extract edge maps and enhance structural boundaries.
+\end{itemize}
+
+Crucially, imposing heavy constraints on the high-frequency detail branch from highly sparse inputs during early training iterations can induce gradient oscillations and optimization instability. To mitigate this, we propose a Progressive Detail Warmup strategy. Rather than treating the detail weight $\gamma$ as a fixed constant, it is dynamically scheduled across the training epochs via the \texttt{freq\_detail\_warmup\_epochs} hyperparameter. During the initial training epochs, $\gamma$ scales linearly from zero up to its predefined maximum value. This strategy allows the network to first prioritize stable global topology learning, smoothly transitioning to fine structural refinement once the low-frequency base has consolidated, thereby promoting robust convergence.
+
+\subsection{SSIM-Driven Soft Transition Reset Mechanism}
+\label{subsec:soft-reset}
+
+To reduce the trajectory discontinuity caused by the conventional hard-reset mechanism during inference, we present a continuous Soft Landing Reset (Soft Reset) mechanism. The core idea is to avoid blending states across misaligned degradation domains by executing ``same-domain projection fusion'' instead.
+
+Assume that a reset path is triggered at the current iterative time step $t_{\text{cur}}$, with a target back-step starting level $t_{\text{start}}$, aiming for the cleaner target domain at level $t_{\text{start}}-1$. We first project both the initial raw observation and the current iterative state into the identical target degradation domain $t_{\text{start}}-1$, constructing two mathematically aligned candidate states on the degradation manifold:
+\begin{enumerate}
+    \item \textbf{Input-Reset Candidate (\textit{in-reset}):} Consistent with the baseline anchor, it leverages the most sparse initial input as the residual baseline:
+    \begin{equation}
+        x_{\text{reset\_in}} = x_{\text{deg\_in}} - D(\hat{x}_0^t, t_{\text{start}}) + D(\hat{x}_0^t, t_{\text{start}}-1)
+    \end{equation}
+    \item \textbf{Continuous-Reset Candidate (\textit{cur-reset}):} Exploiting the higher temporal continuity of the current iteration, it utilizes the current degradation state $x_{\text{deg}}$ as the residual anchor:
+    \begin{equation}
+        x_{\text{reset\_cur}} = x_{\text{deg}} - D(\hat{x}_0^t, t_{\text{cur}}) + D(\hat{x}_0^t, t_{\text{start}}-1)
+    \end{equation}
+\end{enumerate}
+Rather than executing a discrete hard switch, the soft reset implements a continuous linear interpolation between these domain-aligned candidates:
+\begin{equation}
+    x_{\text{deg}} \leftarrow (1 - \alpha) \cdot x_{\text{reset\_in}} + \alpha \cdot x_{\text{reset\_cur}}
+\end{equation}
+To render the blending coefficient $\alpha$ adaptive to the quality of the generation stream, we derive a closed-loop schedule driven by the real-time Structural Similarity Index (SSIM). Setting the reset-triggering threshold as $\tau$ (i.e., \texttt{time\_back\_ssim\_threshold}), when $\text{SSIM}(\hat{x}_0^t, \hat{x}_0^{t+1}) \ge \tau$ is met, the scheduling function of $\alpha$ is defined as:
+\begin{equation}
+    \alpha_{\text{raw}} = \frac{\text{SSIM} - \tau}{1 - \tau}
+\end{equation}
+\begin{equation}
+    \alpha = \Big( \text{clip}(\alpha_{\text{raw}}, 0, 1) \Big)^p \cdot \alpha_{\text{max}}
+\end{equation}
+where $p$ represents the exponent power \texttt{soft\_reset\_alpha\_power} controlling the transition curvature, and $\alpha_{\text{max}}$ denotes the predefined maximum allowable trust coefficient \texttt{soft\_reset\_alpha\_max}.
+
+This formulation offers an intuitive physical interpretation: at the exact boundary of triggering a reset where $\text{SSIM} \approx \tau$, $\alpha \to 0$, causing the system to rely heavily on the conservative raw-input reset to correct macroscopic errors. Conversely, as the generated structure stabilizes ($\text{SSIM} \to 1$), $\alpha$ approaches its peak $\alpha_{\text{max}}$, allowing the trajectory to place greater trust in the current continuous iterative state. This dynamic same-domain fusion reduces feature mutations on the degradation manifold, preserves recovered high-frequency details, and mitigates numerical shock and visual artifacts.

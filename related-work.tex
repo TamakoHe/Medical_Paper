@@ -1,0 +1,56 @@
+\section{Related work}
+\label{sec:related-work}
+
+\subsection{Deep Sparse-View CT Reconstruction}
+
+Early deep learning methods for sparse-view CT reconstruction commonly learn a
+direct mapping from sparse-view measurements or filtered back-projection (FBP)
+images to high-quality CT images. To better exploit the physical acquisition
+process, dual-domain approaches jointly refine sinogram and image information.
+For example, DRONE combines projection expansion, residual refinement, and
+compressed-sensing-aware optimization to promote measurement-image
+consistency~\cite{wu2021drone}. DuDoTrans further uses Transformer-based
+long-range dependency modeling to restore sinograms before image-domain
+reconstruction~\cite{wang2022dudotrans}. While these paired, feed-forward
+methods are efficient, their performance is often tied to the acquisition setting
+seen during training, and severe undersampling can still lead to over-smoothed
+anatomical boundaries.
+
+\subsection{Diffusion Priors for CT Reconstruction}
+
+Diffusion models provide a probabilistic prior that can be combined with a
+measurement model during iterative reconstruction. Diffusion posterior sampling
+(DPS)~\cite{chung2023dps} and model-based conditional diffusion for CT, such as
+DOLCE~\cite{liu2023dolce}, incorporate data-fidelity updates into the reverse
+trajectory. Subsequent sparse-view CT methods have pursued complementary goals:
+VSS enables zero-shot reconstruction with a variational score solver
+\cite{he2025vss}; CT-SDM defines a sinogram-domain degradation process to handle
+multiple sampling rates with one model~\cite{yang2025ctsdm}; and CDDM reduces the
+training--sampling discrepancy caused by data-consistency operations in cascaded
+diffusion reconstruction~\cite{chen2025cddm}. These methods establish the value
+of generative priors and physics-aware guidance, but they generally do not model
+the deterministic hierarchy of angular-subsampling artifacts used by
+generalized diffusion.
+
+\subsection{Frequency-Aware and Generalized Diffusion Reconstruction}
+
+Frequency-aware reconstruction has been explored to preserve anatomical details
+that are easily lost under severe view sparsity. FreeSeed learns
+artifact-related frequency-band attention in the Fourier domain and refines the
+predicted artifacts in a self-guided manner~\cite{ma2023freeseed}. GloReDi uses
+Fourier convolution and intermediate-view representation distillation to recover
+global context and clinically relevant details~\cite{li2023gloredi}. In diffusion
+reconstruction, SWORD explicitly separates wavelet low- and high-frequency
+components and restores them in stage-wise generative models~\cite{xu2024sword}.
+
+Our work instead builds on cold diffusion, which generalizes diffusion to
+arbitrary deterministic degradation operators~\cite{bansal2023cold}. In
+particular, CvG-Diff models angular subsampling as a deterministic cross-view
+degradation process and improves few-step reconstruction through composite
+training and semantic-prioritized sampling~\cite{chen2025cvgdiff}. Different
+from prior Fourier-attention or wavelet-stage designs, we introduce dual output
+heads within the cold-diffusion restoration network to explicitly optimize
+low-frequency anatomical structure and high-frequency detail. Moreover, rather
+than only addressing data-consistency or training--sampling mismatch, our
+SSIM-driven soft reset is designed to smooth the transition between
+domain-aligned reset candidates during the CvG-Diff sampling trajectory.

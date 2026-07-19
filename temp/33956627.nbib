@@ -1,0 +1,77 @@
+PMID- 33956627
+OWN - NLM
+STAT- MEDLINE
+DCOM- 20211101
+LR  - 20250719
+IS  - 1558-254X (Electronic)
+IS  - 0278-0062 (Print)
+IS  - 0278-0062 (Linking)
+VI  - 40
+IP  - 11
+DP  - 2021 Nov
+TI  - DRONE: Dual-Domain Residual-based Optimization NEtwork for Sparse-View CT 
+      Reconstruction.
+PG  - 3002-3014
+LID - 10.1109/TMI.2021.3078067 [doi]
+AB  - Deep learning has attracted rapidly increasing attention in the field of 
+      tomographic image reconstruction, especially for CT, MRI, PET/SPECT, ultrasound 
+      and optical imaging. Among various topics, sparse-view CT remains a challenge 
+      which targets a decent image reconstruction from very few projections. To address 
+      this challenge, in this article we propose a Dual-domain Residual-based 
+      Optimization NEtwork (DRONE). DRONE consists of three modules respectively for 
+      embedding, refinement, and awareness. In the embedding module, a sparse sinogram 
+      is first extended. Then, sparse-view artifacts are effectively suppressed in the 
+      image domain. After that, the refinement module recovers image details in the 
+      residual data and image domains synergistically. Finally, the results from the 
+      embedding and refinement modules in the data and image domains are regularized 
+      for optimized image quality in the awareness module, which ensures the 
+      consistency between measurements and images with the kernel awareness of 
+      compressed sensing. The DRONE network is trained, validated, and tested on 
+      preclinical and clinical datasets, demonstrating its merits in edge preservation, 
+      feature recovery, and reconstruction accuracy.
+FAU - Wu, Weiwen
+AU  - Wu W
+FAU - Hu, Dianlin
+AU  - Hu D
+FAU - Niu, Chuang
+AU  - Niu C
+FAU - Yu, Hengyong
+AU  - Yu H
+FAU - Vardhanabhuti, Varut
+AU  - Vardhanabhuti V
+FAU - Wang, Ge
+AU  - Wang G
+LA  - eng
+GR  - R01 CA237267/CA/NCI NIH HHS/United States
+GR  - R01 CA250636/CA/NCI NIH HHS/United States
+GR  - R01 CA233888/CA/NCI NIH HHS/United States
+GR  - R01 EB026646/EB/NIBIB NIH HHS/United States
+GR  - R01 HL151561/HL/NHLBI NIH HHS/United States
+PT  - Journal Article
+PT  - Research Support, N.I.H., Extramural
+PT  - Research Support, Non-U.S. Gov't
+DEP - 20211027
+PL  - United States
+TA  - IEEE Trans Med Imaging
+JT  - IEEE transactions on medical imaging
+JID - 8310780
+SB  - IM
+MH  - *Algorithms
+MH  - Artifacts
+MH  - *Image Processing, Computer-Assisted
+MH  - Phantoms, Imaging
+MH  - Tomography, X-Ray Computed
+PMC - PMC8591633
+MID - NIHMS1751925
+EDAT- 2021/05/07 06:00
+MHDA- 2021/11/03 06:00
+PMCR- 2022/11/01
+CRDT- 2021/05/06 17:48
+PHST- 2021/05/07 06:00 [pubmed]
+PHST- 2021/11/03 06:00 [medline]
+PHST- 2021/05/06 17:48 [entrez]
+PHST- 2022/11/01 00:00 [pmc-release]
+AID - 10.1109/TMI.2021.3078067 [doi]
+PST - ppublish
+SO  - IEEE Trans Med Imaging. 2021 Nov;40(11):3002-3014. doi: 10.1109/TMI.2021.3078067. 
+      Epub 2021 Oct 27.
