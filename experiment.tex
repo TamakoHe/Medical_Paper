@@ -4,11 +4,83 @@
 \subsection{Experimental Setup}
 \label{subsec:experimental-setup}
 
-% Describe the datasets, hardware, software, baselines, and evaluation metrics.
+\subsubsection{Dataset and Preprocessing}
+% Describe the dataset, sparse-view generation protocol, data split, and preprocessing.
 
-\subsection{Results and Discussion}
-\label{subsec:results}
+\subsubsection{Implementation Details}
+% Describe the hardware, software, training configuration, and inference settings.
 
-% Report the main results and discuss their implications.
+\subsubsection{Evaluation Metrics}
+% Define PSNR, SSIM, RMSE, and the direction of each metric.
 
-% Add tables and figures after they are cited in the text.
+\subsection{Comparison with State-of-the-Art Methods}
+\label{subsec:comparison}
+
+% Add quantitative comparisons, qualitative visualizations, and discussion here.
+
+\subsection{Ablation Study}
+\label{subsec:ablation}
+
+We evaluate the two proposed components: the dual-head
+frequency-decoupled restoration network and the SSIM-driven soft-reset
+strategy. The single-head variant replaces the low-frequency base head and
+high-frequency detail head with the original single output head. The hard-reset
+variant follows the reset rule in CvG-Diff, whereas the soft-reset variant uses
+the proposed domain-aligned adaptive fusion. Each configuration is evaluated on
+526 test samples at 18v, 36v, and 72v. We report PSNR, SSIM, and RMSE, where
+higher PSNR/SSIM and lower RMSE indicate better reconstruction quality.
+
+Table~\ref{tab:ablation-main} reports the main ablation results under the
+$(3000, 500)$ setting. This setting is used for the main table because it
+consistently provides the strongest absolute reconstruction quality; results for
+the other two settings follow the same trends. The dual-head architecture
+improves all three metrics at every view number. Under hard reset, it improves
+PSNR by 0.1767, 0.3421, and 0.4587~dB at 18v, 36v, and 72v, respectively,
+while also increasing SSIM and decreasing RMSE. These results verify that
+explicitly separating global anatomical structure from high-frequency detail is
+beneficial across different sparsity levels.
+
+\begin{table}[t]
+\caption{Ablation results under the $(3000, 500)$ setting.}
+\label{tab:ablation-main}
+\centering
+\footnotesize
+\begin{tabular}{cccrrr}
+\hline
+\textbf{Head} & \textbf{Reset} & \textbf{Views} & \textbf{PSNR} $\uparrow$ & \textbf{SSIM} $\uparrow$ & \textbf{RMSE} $\downarrow$ \\
+\hline
+Single & Hard & 18v & 38.3352 & 0.951773 & 0.012210 \\
+Single & Hard & 36v & 41.7817 & 0.970505 & 0.008211 \\
+Single & Hard & 72v & 45.6699 & 0.985407 & 0.005231 \\
+\hline
+Single & Soft & 18v & 38.3687 & 0.951783 & 0.012160 \\
+Single & Soft & 36v & 41.9533 & 0.971242 & 0.008036 \\
+Single & Soft & 72v & 45.6699 & 0.985407 & 0.005231 \\
+\hline
+Dual & Hard & 18v & 38.5119 & 0.953121 & 0.011950 \\
+Dual & Hard & 36v & 42.1238 & 0.971842 & 0.007909 \\
+Dual & Hard & 72v & \textbf{46.1286} & \textbf{0.986751} & \textbf{0.004961} \\
+\hline
+Dual & Soft & 18v & \textbf{38.5427} & \textbf{0.953175} & \textbf{0.011907} \\
+Dual & Soft & 36v & \textbf{42.2401} & \textbf{0.972428} & \textbf{0.007791} \\
+Dual & Soft & 72v & \textbf{46.1286} & \textbf{0.986751} & \textbf{0.004961} \\
+\hline
+\end{tabular}
+\end{table}
+
+The soft-reset mechanism provides an additional, but condition-dependent,
+improvement. For the dual-head model, soft reset increases PSNR by 0.0308~dB
+at 18v and 0.1163~dB at 36v, with corresponding reductions in RMSE. It also
+reduces the 36v PSNR standard deviation from 1.141635 to 1.050428, indicating
+more stable reconstruction quality across test samples. In contrast, the soft
+and hard reset variants produce identical results at 72v, where the reconstruction
+trajectory is already sufficiently stable and the reset correction is rarely
+beneficial.
+
+Across all three operating settings, the dual-head design yields an average gain
+of 0.3223~dB in PSNR and 0.002635 in SSIM, while reducing RMSE by 0.000620
+relative to the single-head baseline. Soft reset further provides average gains
+of 0.0581~dB in PSNR and 0.000349 in SSIM, with an average RMSE reduction of
+0.000142. Therefore, the dual-head network is the primary source of performance
+improvement, while soft reset complements it by improving reconstruction quality
+and stability under challenging or intermediate sparsity conditions.
